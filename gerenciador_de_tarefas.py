@@ -1,6 +1,7 @@
 # Aluno: David Victor Ferreira Soares
 # Materia : Linguagens e Técnicas de Programação 1
 
+#------------------ classes de agregação --------------
 class Usuario:
     def __init__(self, nome, email, id_usuario):
         self._nome = nome
@@ -40,7 +41,7 @@ class Categoria:
     def set_descricao(self, descricao):
         self._descricao = descricao
 
-
+# ----------------- classe de composição criada dentre da classe base ----------------
 class Prazo:
     def __init__(self, dia, mes, ano):
         self._dia = dia
@@ -65,10 +66,11 @@ class Prazo:
     def set_ano(self, ano):
         self._ano = ano
 
+    # apenas valida o dia, mes e ano, sem considerar meses com menos de 31 dias ou como mês de fevereiro
     def prazo_valido(self):
-        return 1 <= self._dia <= 31 and 1 <= self._mes <= 12
+        return 1 <= self._dia <= 31 and 1 <= self._mes <= 12 and self._ano >= 1
 
-
+# ----------- outra classe de composição criada dentre da classe base, mas com relação um para muitos -----------
 class Subtarefa:
     def __init__(self, titulo):
         self._titulo = titulo
@@ -87,7 +89,7 @@ class Subtarefa:
         self._concluida = concluida
 
 
-# ---------------- CLASSE BASE ----------------
+# ---------------- CLASSE BASE as classes filho herdam daqui----------------
 class Tarefa:
     def __init__(self, titulo, prioridade, status, usuario, categoria, dia, mes, ano):
         self._titulo = titulo
@@ -132,6 +134,7 @@ class Tarefa:
     def get_prazo(self):
         return self._prazo
 
+    # método privado para validar a prioridade, necessário usar o super() para nas subclasses 
     def __prioridade_valida(self):
         return 1 <= self._prioridade <= 3
 
@@ -141,9 +144,11 @@ class Tarefa:
             return "Tarefa concluída!"
         return "Prioridade inválida, não foi possível concluir."
 
+    # método de polimorfismo, vai ser sobrescrito nas subclasses
     def tipo(self):
         return "Tarefa comum"
 
+    # outro método de polimorfismo, vai ser sobrescrito nas subclasses
     def calcular_pontos(self):
         return self._prioridade * 10
 
@@ -162,6 +167,7 @@ class Tarefa:
             total += h
         return total
 
+    #len = "length" (comprimento)
     def media_horas(self):
         if len(self._horas) == 0:
             return 0
@@ -227,7 +233,7 @@ class TarefaRecorrente(Tarefa):
         return super().calcular_pontos() + 2 * self._vezes_concluida
 
 
-# ---------------- PROJETO ----------------
+# ---------------- PROJETO recebes as tarefas    ----------------
 class Projeto:
     def __init__(self, nome, descricao):
         self._nome = nome
@@ -265,8 +271,8 @@ class Projeto:
             return True
         return False
 
-    def total_horas(self):                      # delegação
-        total = 0
+    def total_horas(self):                      # delegação, o projeto não calcula sozinho.
+        total = 0                               # Pede de cada tarefa o total de horas e soma.
         for t in self._tarefas:
             total += t.total_horas()
         return total
@@ -304,28 +310,36 @@ if __name__ == "__main__":
     descricao_projeto = input("Digite a descrição do projeto: ")
     projeto = Projeto(nome_projeto, descricao_projeto)
 
-    # 1. Laço para criar tarefas de tipos diferentes
+    # 1. Laço para criar tarefas de tipos diferentes (while = "enquanto")
     while True:
         print("\n--- Cadastro de Nova Tarefa ---")
         print("Tipos: 1 - Comum | 2 - Urgente | 3 - Recorrente")
-        tipo = int(input("Escolha o tipo da tarefa: "))
+        tipo = int(input("Escolha o tipo da tarefa de 1 a 3: "))
 
         nome = input("Digite o nome do usuário: ")
         email = input("Digite o e-mail do usuário: ")
-        id_usuario = int(input("Digite o ID do usuário: "))
+        id_usuario = int(input("Digite o ID do usuário (número inteiro): "))
         usuario = Usuario(nome, email, id_usuario)
 
-        nome_categoria = input("Digite o nome da categoria: ")
-        descricao_categoria = input("Digite a descrição da categoria: ")
+        nome_categoria = input("Digite o nome da categoria (ex: Trabalho, Estudo, Pessoal, Saúde): ")
+        descricao_categoria = input("Digite a descrição da categoria(ex: Atividades sobre listas de LTP1): ")
         categoria = Categoria(nome_categoria, descricao_categoria)
 
         titulo = input("Digite o título da tarefa: ")
         prioridade = int(input("Digite a prioridade da tarefa (1, 2 ou 3): "))
-        status = input("Digite o status inicial da tarefa (ex: Pendente): ")
+        status = input("Digite o status inicial da tarefa (ex: Pendente, Em Andamento, Incompleta): ")
 
-        dia = int(input("Digite o dia do prazo: "))
-        mes = int(input("Digite o mês do prazo: "))
-        ano = int(input("Digite o ano do prazo: "))
+        while True:
+            dia = int(input("Digite o dia de 1 a 31 do prazo: "))
+            mes = int(input("Digite o mês de 1 a 12 do prazo: "))
+            ano = int(input("Digite o ano do prazo: "))
+
+            prazo = Prazo(dia, mes, ano)
+
+            if prazo.prazo_valido():
+                break
+
+            print("Aviso: dia, mês ou ano inválido. Digite novamente.")
 
         if tipo == 2:
             motivo = input("Digite o motivo da urgência: ")
@@ -336,8 +350,6 @@ if __name__ == "__main__":
         else:
             tarefa = Tarefa(titulo, prioridade, status, usuario, categoria, dia, mes, ano)
 
-        if not tarefa.get_prazo().prazo_valido():
-            print("Aviso: prazo inválido!")
 
         qtd_registros = int(input("Quantos registros de horas deseja adicionar para esta tarefa? "))
         for i in range(qtd_registros):
@@ -373,10 +385,14 @@ if __name__ == "__main__":
         if len(subtarefas) > 0:
             print("Subtarefas:")
             for s in subtarefas:
-                print("  -", s.get_titulo(), "| Concluída:", s.get_concluida())
+                if s.get_concluida():
+                    status_sub = "Já foi concluída"
+                else:
+                    status_sub = "Ainda não foi concluída"
+                print("  -", s.get_titulo(), "| Status:", status_sub)
         else:
             print("Subtarefas: Nenhuma")
-        print("-" * 50)
+        print("⨝" * 50) # Unicodes utilizaveis ⫗ ⧑ ≡ ≌ 🢫🢪 ⤄
 
     # 3. Resultados dos métodos do projeto (delegação, filtro e contagem)
     print("\n================ RESUMO DO PROJETO ================")
